@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "viabedrock_data_generator",
+  "version": "${version}",
+  "name": "ViaBedrock Data Generator",
+  "description": "Dumps Java Edition data used by ViaBedrock.",
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.raphimc.viabedrock.generator.ViaBedrockDataGenerator"
+    ]
+  },
+  "mixins": [
+    "viabedrock-data-generator.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4.1",
+    "java": ">=25"
+  }
+}
