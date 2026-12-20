@@ -1,3 +1,4 @@
+
 /*
  * This file is part of ViaBedrock - https://github.com/RaphiMC/ViaBedrock
  * Copyright (C) 2023-2024 RK_01/RaphiMC and contributors
@@ -9,11 +10,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 package net.raphimc.viabedrock.protocol.storage;
 
@@ -22,6 +23,7 @@ import com.viaversion.viaversion.api.connection.StorableObject;
 import com.viaversion.viaversion.libs.fastutil.ints.IntIntImmutablePair;
 import com.viaversion.viaversion.libs.fastutil.ints.IntIntPair;
 import com.viaversion.viaversion.libs.opennbt.tag.builtin.CompoundTag;
+import net.raphimc.viabedrock.api.JbDiag;
 import net.raphimc.viabedrock.api.io.compression.ProtocolCompression;
 import net.raphimc.viabedrock.protocol.BedrockProtocol;
 import net.raphimc.viabedrock.protocol.data.JavaRegistries;
@@ -52,6 +54,20 @@ public class GameSessionStorage implements StorableObject {
 
     public GameSessionStorage() {
         this.bedrockDimensionDefinitions.put("minecraft:the_nether", new IntIntImmutablePair(0, 128));
+
+        JbDiag.log(
+                "GameSessionStorage CREATED " + JbDiag.id(this)
+                        + " " + JbDiag.where(GameSessionStorage.class),
+                new Throwable("created-by")
+        );
+    }
+
+    @Override
+    public void onRemove() {
+        JbDiag.log(
+                "GameSessionStorage REMOVED " + JbDiag.id(this),
+                new Throwable("removed-by")
+        );
     }
 
     public ProtocolCompression getProtocolCompression() {

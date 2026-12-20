@@ -1,3 +1,4 @@
+
 /*
  * This file is part of ViaBedrock - https://github.com/RaphiMC/ViaBedrock
  * Copyright (C) 2023-2024 RK_01/RaphiMC and contributors
@@ -9,11 +10,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 package net.raphimc.viabedrock.api.protocol;
 
@@ -23,6 +24,7 @@ import com.viaversion.viaversion.api.protocol.packet.State;
 import com.viaversion.viaversion.api.type.Type;
 import com.viaversion.viaversion.protocols.base.ServerboundHandshakePackets;
 import com.viaversion.viaversion.protocols.base.ServerboundLoginPackets;
+import net.raphimc.viabedrock.api.JbDiag;
 import net.raphimc.viabedrock.protocol.storage.HandshakeStorage;
 
 public class BedrockBaseProtocol extends AbstractSimpleProtocol {
@@ -37,6 +39,9 @@ public class BedrockBaseProtocol extends AbstractSimpleProtocol {
     protected void registerPackets() {
         this.registerServerbound(State.HANDSHAKE, ServerboundHandshakePackets.CLIENT_INTENTION.getId(), -1, wrapper -> {
             wrapper.cancel();
+
+            JbDiag.log("handshake handled by BedrockBase " + JbDiag.snapshot(wrapper.user()));
+
             final int protocolVersion = wrapper.read(Type.VAR_INT); // protocol id
             final String hostname = wrapper.read(Type.STRING); // hostname
             final int port = wrapper.read(Type.UNSIGNED_SHORT); // port

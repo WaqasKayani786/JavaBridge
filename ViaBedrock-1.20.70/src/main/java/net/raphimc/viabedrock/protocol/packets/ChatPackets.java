@@ -1,3 +1,4 @@
+
 /*
  * This file is part of ViaBedrock - https://github.com/RaphiMC/ViaBedrock
  * Copyright (C) 2023-2024 RK_01/RaphiMC and contributors
@@ -9,11 +10,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 package net.raphimc.viabedrock.protocol.packets;
 
@@ -33,6 +34,7 @@ import net.lenni0451.mcstructs_bedrock.text.serializer.BedrockComponentSerialize
 import net.lenni0451.mcstructs_bedrock.text.utils.BedrockTranslator;
 import net.lenni0451.mcstructs_bedrock.text.utils.TranslatorOptions;
 import net.raphimc.viabedrock.ViaBedrock;
+import net.raphimc.viabedrock.api.JbDiag;
 import net.raphimc.viabedrock.api.util.PacketFactory;
 import net.raphimc.viabedrock.api.util.TextUtil;
 import net.raphimc.viabedrock.protocol.BedrockProtocol;
@@ -148,18 +150,18 @@ public class ChatPackets {
             final CommandOutputType type = CommandOutputType.getByValue(wrapper.read(Type.UNSIGNED_BYTE), CommandOutputType.None); // type
             wrapper.read(BedrockTypes.UNSIGNED_VAR_INT); // success count
 
-            if (originData.type() != CommandOriginType.Player) { // Mojang client ignores non player origins
+            if (originData.type() != CommandOriginType.Player) {
                 wrapper.cancel();
                 return;
             }
 
             final Function<String, String> translator = wrapper.user().get(ResourcePacksStorage.class).getTranslationLookup();
             final StringBuilder message = new StringBuilder();
-            final int messageCount = wrapper.read(BedrockTypes.UNSIGNED_VAR_INT); // message count
+            final int messageCount = wrapper.read(BedrockTypes.UNSIGNED_VAR_INT);
             for (int i = 0; i < messageCount; i++) {
-                final boolean internal = wrapper.read(Type.BOOLEAN); // is internal
-                final String messageId = wrapper.read(BedrockTypes.STRING); // message id
-                final String[] parameters = wrapper.read(BedrockTypes.STRING_ARRAY); // parameters
+                final boolean internal = wrapper.read(Type.BOOLEAN);
+                final String messageId = wrapper.read(BedrockTypes.STRING);
+                final String[] parameters = wrapper.read(BedrockTypes.STRING_ARRAY);
 
                 message.append(internal ? "§r" : "§c");
                 message.append(BedrockTranslator.translate(messageId, translator, parameters));
@@ -168,19 +170,21 @@ public class ChatPackets {
                 }
             }
             if (type == CommandOutputType.DataSet) {
-                wrapper.read(BedrockTypes.STRING); // data
+                wrapper.read(BedrockTypes.STRING);
             }
 
             wrapper.write(Type.TAG, TextUtil.stringToNbt(message.toString()));
-            wrapper.write(Type.BOOLEAN, false); // overlay
+            wrapper.write(Type.BOOLEAN, false);
         });
         protocol.registerClientboundTransition(ClientboundBedrockPackets.AVAILABLE_COMMANDS,
                 State.CONFIGURATION, (PacketHandler) wrapper -> {
-                    final CommandData[] commands = wrapper.read(BedrockTypes.COMMAND_DATA_ARRAY); // commands
+                    JbDiag.log("AVAILABLE_COMMANDS(CONFIG) " + JbDiag.snapshot(wrapper.user()));
+
+                    final CommandData[] commands = wrapper.read(BedrockTypes.COMMAND_DATA_ARRAY);
                     wrapper.user().put(new CommandsStorage(wrapper.user(), commands));
-                    wrapper.cancel(); // Will be sent in JoinPackets#handleGameJoin
+                    wrapper.cancel();
                 }, ClientboundPackets1_20_3.DECLARE_COMMANDS, (PacketHandler) wrapper -> {
-                    final CommandData[] commands = wrapper.read(BedrockTypes.COMMAND_DATA_ARRAY); // commands
+                    final CommandData[] commands = wrapper.read(BedrockTypes.COMMAND_DATA_ARRAY);
                     final CommandsStorage commandsStorage = new CommandsStorage(wrapper.user(), commands);
                     wrapper.user().put(commandsStorage);
                     commandsStorage.writeCommandTree(wrapper);
@@ -191,8 +195,8 @@ public class ChatPackets {
             final CommandsStorage commandsStorage = wrapper.user().get(CommandsStorage.class);
             if (commandsStorage == null) return;
 
-            final String name = wrapper.read(BedrockTypes.STRING); // name
-            final Set<String> values = Sets.newHashSet(wrapper.read(BedrockTypes.STRING_ARRAY)); // values
+            final String name = wrapper.read(BedrockTypes.STRING);
+            final Set<String> values = Sets.newHashSet(wrapper.read(BedrockTypes.STRING_ARRAY));
 
             final CommandData.EnumData dynamicEnum = commandsStorage.getDynamicEnum(name);
             if (dynamicEnum == null) {
@@ -200,7 +204,7 @@ public class ChatPackets {
                 return;
             }
 
-            final byte rawAction = wrapper.read(Type.BYTE); // action
+            final byte rawAction = wrapper.read(Type.BYTE);
             final SoftEnumUpdateType action = SoftEnumUpdateType.getByValue(rawAction);
             if (action == null) {
                 ViaBedrock.getPlatform().getLogger().log(Level.WARNING, "Unknown dynamic enum action: " + rawAction);
@@ -226,12 +230,12 @@ public class ChatPackets {
         protocol.registerServerbound(ServerboundPackets1_20_3.CHAT_MESSAGE, ServerboundBedrockPackets.TEXT, new PacketHandlers() {
             @Override
             public void register() {
-                create(Type.UNSIGNED_BYTE, (short) TextPacketType.Chat.getValue()); // type
-                create(Type.BOOLEAN, false); // needs translation
-                handler(wrapper -> wrapper.write(BedrockTypes.STRING, wrapper.user().get(EntityTracker.class).getClientPlayer().name())); // source name
-                map(Type.STRING, BedrockTypes.STRING); // message
-                handler(wrapper -> wrapper.write(BedrockTypes.STRING, wrapper.user().get(AuthChainData.class).getXuid())); // xuid
-                create(BedrockTypes.STRING, ""); // platform chat id
+                create(Type.UNSIGNED_BYTE, (short) TextPacketType.Chat.getValue());
+                create(Type.BOOLEAN, false);
+                handler(wrapper -> wrapper.write(BedrockTypes.STRING, wrapper.user().get(EntityTracker.class).getClientPlayer().name()));
+                map(Type.STRING, BedrockTypes.STRING);
+                handler(wrapper -> wrapper.write(BedrockTypes.STRING, wrapper.user().get(AuthChainData.class).getXuid()));
+                create(BedrockTypes.STRING, "");
                 handler(PacketWrapper::clearInputBuffer);
                 handler(wrapper -> {
                     final GameSessionStorage gameSession = wrapper.user().get(GameSessionStorage.class);
@@ -245,13 +249,13 @@ public class ChatPackets {
         protocol.registerServerbound(ServerboundPackets1_20_3.CHAT_COMMAND, ServerboundBedrockPackets.COMMAND_REQUEST, new PacketHandlers() {
             @Override
             public void register() {
-                map(Type.STRING, BedrockTypes.STRING, c -> '/' + c); // command
+                map(Type.STRING, BedrockTypes.STRING, c -> '/' + c);
                 handler(wrapper -> {
                     final UUID uuid = wrapper.user().getProtocolInfo().getUuid();
-                    wrapper.write(BedrockTypes.COMMAND_ORIGIN_DATA, new CommandOriginData(CommandOriginType.Player, uuid, "")); // origin
+                    wrapper.write(BedrockTypes.COMMAND_ORIGIN_DATA, new CommandOriginData(CommandOriginType.Player, uuid, ""));
                 });
-                create(Type.BOOLEAN, false); // internal
-                create(BedrockTypes.VAR_INT, ProtocolConstants.BEDROCK_COMMAND_VERSION); // version
+                create(Type.BOOLEAN, false);
+                create(BedrockTypes.VAR_INT, ProtocolConstants.BEDROCK_COMMAND_VERSION);
                 handler(PacketWrapper::clearInputBuffer);
                 handler(wrapper -> {
                     final CommandsStorage commandsStorage = wrapper.user().get(CommandsStorage.class);
@@ -277,8 +281,8 @@ public class ChatPackets {
             final CommandsStorage commandsStorage = wrapper.user().get(CommandsStorage.class);
             if (commandsStorage == null) return;
 
-            final int id = wrapper.read(Type.VAR_INT); // transaction id
-            final String command = wrapper.read(Type.STRING); // command
+            final int id = wrapper.read(Type.VAR_INT);
+            final String command = wrapper.read(Type.STRING);
             if (!command.startsWith("/")) {
                 return;
             }
@@ -286,16 +290,16 @@ public class ChatPackets {
             final Suggestions suggestions = commandsStorage.complete(command);
 
             final PacketWrapper tabComplete = PacketWrapper.create(ClientboundPackets1_20_3.TAB_COMPLETE, wrapper.user());
-            tabComplete.write(Type.VAR_INT, id); // transaction id
-            tabComplete.write(Type.VAR_INT, suggestions.getRange().getStart()); // start index
-            tabComplete.write(Type.VAR_INT, suggestions.getRange().getLength()); // length
-            tabComplete.write(Type.VAR_INT, suggestions.getList().size()); // count
+            tabComplete.write(Type.VAR_INT, id);
+            tabComplete.write(Type.VAR_INT, suggestions.getRange().getStart());
+            tabComplete.write(Type.VAR_INT, suggestions.getRange().getLength());
+            tabComplete.write(Type.VAR_INT, suggestions.getList().size());
             for (Suggestion suggestion : suggestions.getList()) {
-                tabComplete.write(Type.STRING, suggestion.getText()); // text
+                tabComplete.write(Type.STRING, suggestion.getText());
                 if (suggestion.getTooltip() != null) {
-                    tabComplete.write(Type.OPTIONAL_TAG, TextUtil.stringToNbt(suggestion.getTooltip().getString())); // tooltip
+                    tabComplete.write(Type.OPTIONAL_TAG, TextUtil.stringToNbt(suggestion.getTooltip().getString()));
                 } else {
-                    tabComplete.write(Type.OPTIONAL_TAG, null); // tooltip
+                    tabComplete.write(Type.OPTIONAL_TAG, null);
                 }
             }
             tabComplete.send(BedrockProtocol.class);

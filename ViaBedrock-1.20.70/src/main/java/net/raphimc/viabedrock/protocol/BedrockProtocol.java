@@ -34,6 +34,7 @@ import com.viaversion.viaversion.protocols.protocol1_20_3to1_20_2.packet.Serverb
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import net.raphimc.viabedrock.ViaBedrock;
+import net.raphimc.viabedrock.api.JbDiag;
 import net.raphimc.viabedrock.api.protocol.StatelessTransitionProtocol;
 import net.raphimc.viabedrock.api.util.PacketFactory;
 import net.raphimc.viabedrock.platform.ViaBedrockConfig;
@@ -134,14 +135,27 @@ public class BedrockProtocol extends StatelessTransitionProtocol<ClientboundBedr
 
     @Override
     public void init(UserConnection user) {
-        user.put(new ClientSettingsStorage("en_us", 12, 0, true, (short) 127, 1, false, true));
-        user.put(new GameSessionStorage());
-        user.put(new BlobCache(user));
-        user.put(new PacketSyncStorage(user));
-        user.put(new ChannelStorage());
-        user.put(new PlayerListStorage());
-        user.put(new ScoreboardTracker());
-        user.put(new InventoryTracker(user));
+        JbDiag.log(
+                "init ENTER " + JbDiag.snapshot(user)
+                        + " | " + JbDiag.where(BedrockProtocol.class),
+                new Throwable("init-called-from")
+        );
+
+        try {
+            user.put(new ClientSettingsStorage("en_us", 12, 0, true, (short) 127, 1, false, true));
+            user.put(new GameSessionStorage());
+            user.put(new BlobCache(user));
+            user.put(new PacketSyncStorage(user));
+            user.put(new ChannelStorage());
+            user.put(new PlayerListStorage());
+            user.put(new ScoreboardTracker());
+            user.put(new InventoryTracker(user));
+        } catch (final Throwable t) {
+            JbDiag.log("init FAILED " + JbDiag.id(user), t);
+            throw t;
+        }
+
+        JbDiag.log("init EXIT " + JbDiag.snapshot(user));
     }
 
     @Override
